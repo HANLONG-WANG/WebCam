@@ -1,0 +1,110 @@
+# Frigate 配置（0.18）。凭据来自 .env 中的 FRIGATE_* 环境变量，见 .env.example。
+# 也可以在 Frigate 网页的 Settings 里修改，改动会写回本文件。
+
+mqtt:
+  enabled: true
+  host: mosquitto # 同一容器网络 webcam 中的 Mosquitto；watcher 从本机 127.0.0.1:1883 订阅
+
+detectors:
+  onnx:
+    type: onnx # -tensorrt 镜像会自动使用 NVIDIA GPU
+
+model: # 由 models/build-yolov9.sh 生成
+  model_type: yolo-generic
+  width: 320
+  height: 320
+  input_tensor: nchw
+  input_dtype: float
+  path: /config/model_cache/yolov9-c-320.onnx
+  labelmap_path: /labelmap/coco-80.txt
+
+ffmpeg:
+  hwaccel_args: preset-nvidia
+
+go2rtc:
+  streams:
+    # 摄像头只被连接一次，Frigate 和网页实时画面都从这里取流。
+    # C200 的音频是 G.711 (pcm_alaw)，转成 AAC 以便录像和网页播放。
+    tapo_c200:
+      - ffmpeg:rtsp://{FRIGATE_TAPO_USER_ENC}:{FRIGATE_TAPO_PASSWORD_ENC}@{FRIGATE_TAPO_IP}:554/stream1#video=copy#audio=aac
+      - ffmpeg:tapo_c200#audio=opus   # WebRTC 用
+    tapo_c200_sub:
+      - ffmpeg:rtsp://{FRIGATE_TAPO_USER_ENC}:{FRIGATE_TAPO_PASSWORD_ENC}@{FRIGATE_TAPO_IP}:554/stream2#video=copy#audio=aac
+      - ffmpeg:tapo_c200_sub#audio=opus
+  webrtc:
+    candidates:
+      - 192.168.0.146:8555 # 本机局域网 IP
+      - 100.86.179.52:8555 # 本机 Tailscale IP（远程访问）
+      - stun:8555
+
+cameras:
+  tapo_c200:
+    ffmpeg:
+      output_args:
+        record: preset-record-generic-audio-copy
+      inputs:
+        - path: rtsp://127.0.0.1:8554/tapo_c200
+          input_args: preset-rtsp-restream
+          roles:
+            - record
+            - detect
+    detect:
+      enabled: true # 0.18 默认不开启物体检测，必须显式打开
+      width: 1920 # 与主码流一致；人脸识别在检测分辨率上运行，分辨率越高远处人脸越容易识别
+      height: 1080
+      fps: 5
+    live:
+      streams:
+        主码流: tapo_c200
+        子码流: tapo_c200_sub
+    onvif: # 云台控制。C200 只支持 pt / pt-r，不支持 pt-r-fov，所以无法使用 Frigate 自动跟踪
+      host: '{FRIGATE_TAPO_IP}'
+      port: 2020
+      user: '{FRIGATE_TAPO_USER}'
+      password: '{FRIGATE_TAPO_PASSWORD}'
+
+objects:
+  track:
+    - person
+    - bicycle
+    - cat
+    - dog
+    - backpack
+    - handbag
+    - suitcase
+
+# 人脸识别：识别出的家人会作为 person 的 sub_label；large 模型在 GPU 上运行
+face_recognition:
+  enabled: true
+  model_size: large
+
+# 语义搜索：jinav2 支持中文检索（如"穿黑衣服的人"）
+semantic_search:
+  enabled: true
+  model: jinav2
+  model_size: large
+
+# 只有人触发"警报"（watcher 据此做陌生人判断）；其他物体只记为"检测"
+review:
+  alerts:
+    labels:
+      - person
+
+snapshots:
+  enabled: true
+  retain:
+    default: 30
+
+record:
+  enabled: true
+  continuous:
+    days: 3 # 720p 全天录像约 15–20GB/天
+  alerts:
+    retain:
+      days: 30
+      mode: motion
+  detections:
+    retain:
+      days: 30
+      mode: motion
+version: 0.18-0

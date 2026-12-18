@@ -1,0 +1,14 @@
+[project]
+name = "watcher"
+version = "0.1.0"
+description = "订阅 Frigate 事件，执行自定义规则并推送 Telegram 警报"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "httpx>=0.28",
+    "paho-mqtt>=2.1",
+    "pillow>=11",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

@@ -1,0 +1,16 @@
+# MQTT broker：Frigate 发布事件，watcher 订阅。只在容器网络和本机 127.0.0.1 可访问。
+[Unit]
+Description=Mosquitto MQTT broker (WebCam)
+
+[Container]
+ContainerName=mosquitto
+Image=docker.io/library/eclipse-mosquitto:2.0.23
+Network=webcam.network
+Volume=%h/Projects/WebCam/deploy/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro,Z
+PublishPort=127.0.0.1:1883:1883
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

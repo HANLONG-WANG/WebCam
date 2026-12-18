@@ -1,0 +1,38 @@
+# Podman Quadlet 单元（rootless）。由 deploy/install.sh 安装到 ~/.config/containers/systemd/。
+# 管理：systemctl --user {start|stop|restart|status} frigate；日志：journalctl --user -u frigate -f
+
+[Unit]
+Description=Frigate NVR (Tapo C200)
+Wants=network-online.target mosquitto.service
+After=network-online.target mosquitto.service
+
+[Container]
+ContainerName=frigate
+# 固定版本，升级时手动改这里（大版本升级前先看 release notes 并备份 frigate/config）
+Image=ghcr.io/blakeblackshear/frigate:0.18.4-tensorrt
+Network=webcam.network
+AddDevice=nvidia.com/gpu=all
+# 访问 GPU 设备需要关闭 SELinux 标签隔离
+SecurityLabelDisable=true
+ShmSize=256m
+Environment=TZ=Asia/Tokyo
+EnvironmentFile=%h/Projects/WebCam/.env
+Volume=/etc/localtime:/etc/localtime:ro
+Volume=%h/Projects/WebCam/frigate/config:/config
+Volume=%h/Projects/WebCam/data/media:/media/frigate
+Tmpfs=/tmp/cache:size=1g
+# 8971：带登录的网页/API；5000：无鉴权 API，仅本机（给扩展服务用）
+PublishPort=8971:8971
+PublishPort=127.0.0.1:5000:5000
+# RTSP 转发（go2rtc）对非本机请求不鉴权，因此只绑本机；Frigate 自身在容器内取流，不经过这里
+PublishPort=127.0.0.1:8554:8554
+PublishPort=8555:8555/tcp
+PublishPort=8555:8555/udp
+
+[Service]
+Restart=always
+TimeoutStartSec=900
+TimeoutStopSec=60
+
+[Install]
+WantedBy=default.target

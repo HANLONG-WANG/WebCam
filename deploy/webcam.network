@@ -1,0 +1,3 @@
+# Frigate 与 Mosquitto 共用的容器网络（容器间用容器名互访）
+[Network]
+NetworkName=webcam

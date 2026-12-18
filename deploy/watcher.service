@@ -1,0 +1,19 @@
+# 规则/推送服务（本机 uv 运行）。由 deploy/install.sh 安装到 ~/.config/systemd/user/。
+[Unit]
+Description=WebCam watcher (Frigate rules + Telegram alerts)
+Wants=frigate.service
+After=frigate.service
+
+[Service]
+EnvironmentFile=%h/Projects/WebCam/.env
+Environment=TZ=Asia/Tokyo
+Environment=PYTHONUNBUFFERED=1
+WorkingDirectory=%h/Projects/WebCam/watcher
+ExecStart=/usr/bin/uv run --frozen python -m watcher
+Restart=always
+RestartSec=5
+# SIGTERM 正常停止时 Python 以 143 退出
+SuccessExitStatus=143
+
+[Install]
+WantedBy=default.target
