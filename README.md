@@ -56,7 +56,8 @@ journalctl --user -u frigate -f           # 看日志；首次启动会打印 ad
 测试 Telegram 通道：`cd watcher && set -a && . ../.env && set +a && uv run python -m watcher test-telegram`
 
 网页：`https://<本机IP>:8971`（局域网 192.168.0.146，Tailscale 100.86.179.52）。
-服务通过 user lingering 开机自启。
+服务不开机自启，需要时手动启动：`systemctl --user start watcher`（会依次拉起 frigate 和 mosquitto）；
+停止：`systemctl --user stop watcher frigate mosquitto`。已开启 user lingering，启动后注销登录也会继续运行。
 
 ## 常用操作
 

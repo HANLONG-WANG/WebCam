@@ -12,5 +12,4 @@ PublishPort=127.0.0.1:1883:1883
 [Service]
 Restart=always
 
-[Install]
-WantedBy=default.target
+# 不开机自启（无 [Install] 段），由 frigate.service 的 Wants= 一并拉起

@@ -15,5 +15,6 @@ RestartSec=5
 # SIGTERM 正常停止时 Python 以 143 退出
 SuccessExitStatus=143
 
+# 默认不 enable（不开机自启）；需要自启时 systemctl --user enable watcher
 [Install]
 WantedBy=default.target

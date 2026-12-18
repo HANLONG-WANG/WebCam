@@ -19,6 +19,6 @@ install -m 644 "$ROOT/deploy/watcher.service" "$UNIT_DIR/watcher.service"
 (cd "$ROOT/watcher" && uv sync --frozen)
 
 systemctl --user daemon-reload
-systemctl --user enable watcher.service
+# 不设开机自启；watcher → frigate → mosquitto 通过 Wants= 依次拉起
 systemctl --user restart mosquitto.service frigate.service watcher.service
 echo "已启动。日志：journalctl --user -u frigate -u watcher -f"

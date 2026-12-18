@@ -34,5 +34,6 @@ Restart=always
 TimeoutStartSec=900
 TimeoutStopSec=60
 
-[Install]
-WantedBy=default.target
+# 不开机自启（无 [Install] 段），需要时手动启动。要自启则加回：
+# [Install]
+# WantedBy=default.target
